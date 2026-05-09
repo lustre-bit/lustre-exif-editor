@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exif Editor - Lustre Single</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/piexifjs/1.0.6/piexif.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            background-color: #ffffff;
+        }
+        input[type="file"] { display: none; }
+        .threads-input {
+            width: 100%;
+            background-color: #f5f5f5;
+            border: 1px solid #eeeeee;
+            border-radius: 14px;
+            padding: 12px 16px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+        .threads-input:focus {
+            background-color: #ffffff;
+            border-color: #000000;
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(0,0,0,0.02);
+        }
+        .section-divider {
+            border-bottom: 1px solid #f0f0f0;
+            padding-bottom: 24px;
+            margin-bottom: 24px;
+        }
+        html { scroll-behavior: smooth; }
+    </style>
+</head>
+<body class="text-black">
+
+    <main class="max-w-2xl mx-auto px-4 py-8 sm:py-12">
+        <header class="flex flex-col items-center mb-10">
+            <div class="w-12 h-12 bg-black text-white rounded-full flex items-center justify-center mb-4 shadow-lg shadow-black/10">
+                <i class="ph-fill ph-aperture text-2xl"></i>
+            </div>
+            <h1 class="text-2xl font-extrabold tracking-tight">Exif 修改器</h1>
+            <p class="text-gray-400 text-sm mt-1 font-medium">By Lustre</p>
+        </header>
+
+        <section id="uploadSection" class="mb-8">
+            <label for="imageUpload" class="group block w-full aspect-video sm:aspect-[21/9] bg-gray-50 border-2 border-dashed border-gray-200 rounded-[32px] cursor-pointer hover:bg-gray-100 hover:border-gray-300 transition-all flex flex-col items-center justify-center overflow-hidden">
+                <div id="uploadPlaceholder" class="flex flex-col items-center gap-2">
+                    <i class="ph-bold ph-plus text-2xl text-gray-400 group-hover:text-black transition-colors"></i>
+                    <span class="text-sm font-bold text-gray-500 group-hover:text-black">选择 JPG 照片</span>
+                </div>
+                <img id="imagePreview" src="" class="hidden w-full h-full object-cover">
+                <input id="imageUpload" type="file" accept="image/jpeg, image/jpg" />
+            </label>
+            <div id="fileInfo" class="hidden flex items-center justify-between mt-4 px-2">
+                <span id="fileName" class="text-xs font-bold text-gray-400 truncate max-w-[70%]"></span>
+                <button id="removeBtn" class="text-xs font-bold text-red-500 hover:bg-red-50 px-3 py-1 rounded-full transition-colors">移除</button>
+            </div>
+        </section>
+
+        <div id="editFormArea" class="opacity-30 pointer-events-none transition-opacity duration-500 space-y-8">
+            <div class="section-divider">
+                <h3 class="text-[11px] font-black uppercase tracking-[0.2em] text-gray-400 mb-5">权属与版权</h3>
+                <div class="space-y-4">
+                    <div class="relative">
+                        <label class="absolute left-4 top-2 text-[9px] font-black text-gray-400 uppercase">作者</label>
+                        <input type="text" id="artist" class="threads-input pt-6" value="Lustre">
+                    </div>
+                    <div class="relative">
+                        <label class="absolute left-4 top-2 text-[9px] font-black text-gray-400 uppercase">版权声明</label>
+                        <input type="text" id="copyright" class="threads-input pt-6" placeholder="© 2024 Lustre. All rights reserved.">
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-divider">
+                <h3 class="text-[11px] font-black uppercase tracking-[0.2em] text-gray-400 mb-5">时间与设备</h3>
+                <div class="space-y-4">
+                    <div class="relative">
+                        <label class="absolute left-4 top-2 text-[9px] font-black text-gray-400 uppercase">拍摄时间 (YYYY:MM:DD HH:MM:SS)</label>
+                        <input type="text" id="dateTime" class="threads-input pt-6" placeholder="2026:05:10 14:30:00">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="relative">
+                            <label class="absolute left-4 top-2 text-[9px] font-black text-gray-400 uppercase">制造商</label>
+                            <input type="text" id="make" class="threads-input pt-6" placeholder="Apple">
+                        </div>
+                        <div class="relative">
+                            <label class="absolute left-4 top-2 text-[9px] font-black text-gray-400 uppercase">型号</label>
+                            <input type="text" id="model" class="threads-input pt-6" placeholder="iPhone 15 Pro">
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <label class="absolute left-4 top-2 text-[9px] font-black text-gray-400 uppercase">软件版本</label>
+                        <input type="text" id="software" class="threads-input pt-6" placeholder="iOS 17.5">
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-divider">
+                <h3 class="text-[11px] font-black uppercase tracking-[0.2em] text-gray-400 mb-5">相机参数</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="col-span-2 relative">
+                        <label class="absolute left-4 top-2 text-[9px] font-black text-gray-400 uppercase">镜头型号</label>
+                        <input type="text" id="lens" class="threads-input pt-6">
+                    </div>
+                    <div class="relative">
+                        <label class="absolute left-4 top-2 text-[9px] font-black text-gray-400 uppercase">ISO</label>
+                        <input type="number" id="iso" class="threads-input pt-6">
+                    </div>
+                    <div class="relative">
+                        <label class="absolute left-4 top-2 text-[9px] font-black text-gray-400 uppercase">光圈 (F)</label>
+                        <input type="number" id="fNumber" step="any" class="threads-input pt-6">
+                    </div>
+                    <div class="relative">
+                        <label class="absolute left-4 top-2 text-[9px] font-black text-gray-400 uppercase">快门 (S)</label>
+                        <input type="number" id="shutter" step="any" class="threads-input pt-6">
+                    </div>
+                    <div class="relative">
+                        <label class="absolute left-4 top-2 text-[9px] font-black text-gray-400 uppercase">焦距 (mm)</label>
+                        <input type="number" id="focal" step="any" class="threads-input pt-6">
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-divider border-none">
+                <h3 class="text-[11px] font-black uppercase tracking-[0.2em] text-gray-400 mb-5">地理位置</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="relative">
+                        <label class="absolute left-4 top-2 text-[9px] font-black text-gray-400 uppercase">纬度</label>
+                        <input type="number" id="lat" step="any" class="threads-input pt-6">
+                    </div>
+                    <div class="relative">
+                        <label class="absolute left-4 top-2 text-[9px] font-black text-gray-400 uppercase">经度</label>
+                        <input type="number" id="lon" step="any" class="threads-input pt-6">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-4 pb-20">
+                <button id="saveBtn" class="w-full bg-black text-white py-5 rounded-[20px] font-bold text-lg hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-black/10">
+                    保存并导出
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <div class="bg-black text-white px-8 py-4 rounded-full shadow-2xl text-xs font-bold flex items-center gap-3">
+            <span id="toastMessage">已保存</span>
+        </div>
+    </div>
+
+<script>
+    let currentDataURL = null;
+    let originalFileName = "image.jpg";
+
+    const elements = {
+        upload: document.getElementById('imageUpload'),
+        preview: document.getElementById('imagePreview'),
+        placeholder: document.getElementById('uploadPlaceholder'),
+        form: document.getElementById('editFormArea'),
+        fileInfo: document.getElementById('fileInfo'),
+        fileName: document.getElementById('fileName'),
+        removeBtn: document.getElementById('removeBtn'),
+        saveBtn: document.getElementById('saveBtn'),
+        artist: document.getElementById('artist'),
+        copyright: document.getElementById('copyright'),
+        dateTime: document.getElementById('dateTime'),
+        make: document.getElementById('make'),
+        model: document.getElementById('model'),
+        software: document.getElementById('software'),
+        lens: document.getElementById('lens'),
+        iso: document.getElementById('iso'),
+        fNumber: document.getElementById('fNumber'),
+        shutter: document.getElementById('shutter'),
+        focal: document.getElementById('focal'),
+        lat: document.getElementById('lat'),
+        lon: document.getElementById('lon')
+    };
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastMessage').textContent = msg;
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+    }
+
+    function floatToRational(f) {
+        if (f === undefined || isNaN(f) || f === null || f === '') return null;
+        return [Math.round(f * 10000), 10000];
+    }
+
+    function getExifGps(decimal) {
+        let absolute = Math.abs(decimal);
+        let d = Math.floor(absolute);
+        let m = Math.floor((absolute - d) * 60);
+        let s = Math.floor(((absolute - d) * 60 - m) * 60 * 100);
+        return [[d, 1], [m, 1], [s, 100]];
+    }
+
+    function updateCopyright() {
+        const dateVal = elements.dateTime.value;
+        const yearMatch = dateVal.match(/^(\d{4})/);
+        const year = yearMatch ? yearMatch[1] : new Date().getFullYear();
+        elements.copyright.value = `© ${year} ${elements.artist.value}. All rights reserved.`;
+    }
+
+    elements.dateTime.addEventListener('input', updateCopyright);
+    elements.artist.addEventListener('input', updateCopyright);
+
+    elements.upload.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        originalFileName = file.name;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            currentDataURL = ev.target.result;
+
+            elements.preview.src = currentDataURL;
+            elements.preview.classList.remove('hidden');
+            elements.placeholder.classList.add('hidden');
+            elements.fileInfo.classList.remove('hidden');
+            elements.fileName.textContent = originalFileName;
+            elements.form.classList.remove('opacity-30', 'pointer-events-none');
+
+            try {
+                const exif = piexif.load(currentDataURL);
+                const i = exif["0th"];
+                const e_ifd = exif["Exif"];
+
+                if (i[piexif.ImageIFD.DateTime]) elements.dateTime.value = i[piexif.ImageIFD.DateTime];
+                if (i[piexif.ImageIFD.Make]) elements.make.value = i[piexif.ImageIFD.Make];
+                if (i[piexif.ImageIFD.Model]) elements.model.value = i[piexif.ImageIFD.Model];
+                if (i[piexif.ImageIFD.Software]) elements.software.value = i[piexif.ImageIFD.Software];
+                if (i[piexif.ImageIFD.Artist]) elements.artist.value = i[piexif.ImageIFD.Artist];
+
+                updateCopyright();
+
+                if (e_ifd) {
+                    if (e_ifd[piexif.ExifIFD.LensModel]) elements.lens.value = e_ifd[piexif.ExifIFD.LensModel];
+                    if (e_ifd[piexif.ExifIFD.ISOSpeedRatings]) elements.iso.value = e_ifd[piexif.ExifIFD.ISOSpeedRatings];
+
+                    const parseRational = (r) => r ? (r[0] / r[1]).toFixed(2) : '';
+                    if (e_ifd[piexif.ExifIFD.FocalLength]) elements.focal.value = parseRational(e_ifd[piexif.ExifIFD.FocalLength]);
+                    if (e_ifd[piexif.ExifIFD.FNumber]) elements.fNumber.value = parseRational(e_ifd[piexif.ExifIFD.FNumber]);
+                    if (e_ifd[piexif.ExifIFD.ExposureTime]) elements.shutter.value = parseRational(e_ifd[piexif.ExifIFD.ExposureTime]);
+                }
+                showToast("已加载照片信息");
+            } catch (err) {
+                console.log("No Exif found or error parsing");
+            }
+        };
+        reader.readAsDataURL(file);
+    });
+
+    elements.removeBtn.onclick = () => {
+        currentDataURL = null;
+        elements.preview.classList.add('hidden');
+        elements.placeholder.classList.remove('hidden');
+        elements.fileInfo.classList.add('hidden');
+        elements.form.classList.add('opacity-30', 'pointer-events-none');
+        elements.upload.value = '';
+    };
+
+    elements.saveBtn.onclick = () => {
+        if (!currentDataURL) return;
+
+        try {
+            let exifObj = {"0th":{}, "Exif":{}, "GPS":{}, "Interop":{}, "1st":{}};
+            try { exifObj = piexif.load(currentDataURL); } catch(e){}
+
+            if (elements.artist.value) exifObj["0th"][piexif.ImageIFD.Artist] = elements.artist.value;
+            if (elements.copyright.value) exifObj["0th"][piexif.ImageIFD.Copyright] = elements.copyright.value;
+            if (elements.dateTime.value) exifObj["0th"][piexif.ImageIFD.DateTime] = elements.dateTime.value;
+            if (elements.make.value) exifObj["0th"][piexif.ImageIFD.Make] = elements.make.value;
+            if (elements.model.value) exifObj["0th"][piexif.ImageIFD.Model] = elements.model.value;
+            if (elements.software.value) exifObj["0th"][piexif.ImageIFD.Software] = elements.software.value;
+
+            if (elements.dateTime.value) {
+                exifObj["Exif"][piexif.ExifIFD.DateTimeOriginal] = elements.dateTime.value;
+                exifObj["Exif"][piexif.ExifIFD.DateTimeDigitized] = elements.dateTime.value;
+            }
+            if (elements.lens.value) exifObj["Exif"][piexif.ExifIFD.LensModel] = elements.lens.value;
+            if (elements.iso.value) exifObj["Exif"][piexif.ExifIFD.ISOSpeedRatings] = parseInt(elements.iso.value);
+
+            const focal = floatToRational(parseFloat(elements.focal.value));
+            if (focal) exifObj["Exif"][piexif.ExifIFD.FocalLength] = focal;
+
+            const fn = floatToRational(parseFloat(elements.fNumber.value));
+            if (fn) exifObj["Exif"][piexif.ExifIFD.FNumber] = fn;
+
+            const ss = floatToRational(parseFloat(elements.shutter.value));
+            if (ss) exifObj["Exif"][piexif.ExifIFD.ExposureTime] = ss;
+
+            const lat = parseFloat(elements.lat.value);
+            const lon = parseFloat(elements.lon.value);
+            if (!isNaN(lat)) {
+                exifObj["GPS"][piexif.GPSIFD.GPSLatitudeRef] = lat >= 0 ? 'N' : 'S';
+                exifObj["GPS"][piexif.GPSIFD.GPSLatitude] = getExifGps(lat);
+            }
+            if (!isNaN(lon)) {
+                exifObj["GPS"][piexif.GPSIFD.GPSLongitudeRef] = lon >= 0 ? 'E' : 'W';
+                exifObj["GPS"][piexif.GPSIFD.GPSLongitude] = getExifGps(lon);
+            }
+
+            const exifStr = piexif.dump(exifObj);
+            const newData = piexif.insert(exifStr, currentDataURL);
+
+            const link = document.createElement("a");
+            link.href = newData;
+            link.download = "Lustre_" + originalFileName;
+            link.click();
+            showToast("修改成功并导出");
+        } catch (err) {
+            console.error(err);
+            showToast("保存失败，请检查数据格式");
+        }
+    };
+</script>
+</body>
+</html>
